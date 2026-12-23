@@ -1,13 +1,13 @@
 {
   "domain": "electrical_map",
   "name": "Electrical map",
-  "codeowners": [],
+  "codeowners": ["@twop"],
   "config_flow": true,
   "dependencies": ["frontend", "http"],
-  "documentation": "https://github.com/OWNER/electrical-map",
+  "documentation": "https://github.com/twop/ha_electric_map",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/OWNER/electrical-map/issues",
+  "issue_tracker": "https://github.com/twop/ha_electric_map/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.1.0"

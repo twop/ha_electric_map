@@ -34,3 +34,14 @@ deploy: ha-bundle
     mkdir -p "{{ha_config}}/custom_components"
     rsync -a --delete --exclude '__pycache__' custom_components/electrical_map/ "{{ha_config}}/custom_components/electrical_map/"
     @echo "Installed. Restart Home Assistant, then add Electrical map under Settings > Devices & services."
+
+# Tag the current commit as v<version from Cargo.toml> (push it yourself: git push origin v<version>).
+tag:
+    #!/usr/bin/env sh
+    set -eu
+    version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+    tag="v$version"
+    if [ -n "$(git status --porcelain)" ]; then echo "Working tree has uncommitted changes; commit them first." >&2; exit 1; fi
+    if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then echo "Tag $tag already exists; bump version in Cargo.toml." >&2; exit 1; fi
+    git tag -a "$tag" -m "Release $tag"
+    echo "Tagged $tag. Push it with: git push origin $tag"
