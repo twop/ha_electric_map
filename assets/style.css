@@ -170,6 +170,13 @@ p { margin: 6px 0; }
 }
 .spacer { flex: 1; }
 
+/* Home Assistant save status, next to the File menu. */
+.save-status { color: var(--muted); font-size: 12px; white-space: nowrap; }
+button.save-status { border: none; background: none; padding: 4px 6px; cursor: pointer; }
+.save-status.unsaved { color: var(--accent); }
+.save-status.conflict { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+.save-status.conflict button { padding: 2px 8px; font-size: 12px; }
+
 .toolbar .group { display: flex; gap: 2px; padding-right: 8px; border-right: 1px solid var(--line); }
 .toolbar .group:last-of-type { border-right: none; }
 .tool { border-color: transparent; padding: 3px 7px; }

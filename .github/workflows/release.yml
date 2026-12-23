@@ -22,6 +22,17 @@ jobs:
         run: |
           cp examples/demo-house.json dist/public/demo-house.json
           cd dist/public && zip -r ../../electrical-map-${GITHUB_REF_NAME}.zip .
+      - name: Home Assistant integration
+        run: |
+          rm -rf target/dx/electrical-map/release/web/public
+          dx bundle --web --release --base-path electrical_map --out-dir target/ha-dist
+          mv target/ha-dist/public custom_components/electrical_map/www
+          version="${GITHUB_REF_NAME#v}"
+          jq --arg v "$version" '.version = $v' custom_components/electrical_map/manifest.json > manifest.tmp
+          mv manifest.tmp custom_components/electrical_map/manifest.json
+          cd custom_components/electrical_map && zip -r ../../electrical_map.zip .
       - uses: softprops/action-gh-release@v2
         with:
-          files: electrical-map-*.zip
+          files: |
+            electrical-map-*.zip
+            electrical_map.zip

@@ -4,3 +4,7 @@
 *.local.json
 .DS_Store
 ourfortress.json
+
+# Built app inside the integration (just ha-bundle)
+custom_components/electrical_map/www/
+__pycache__/

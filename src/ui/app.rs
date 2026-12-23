@@ -13,7 +13,7 @@ use crate::components::tooltip::{Tooltip, TooltipContent, TooltipTrigger};
 
 use crate::io;
 use crate::model::{ItemKind, Project, Units};
-use crate::state::{App, Mode, Page, Screen, Sel, Tool};
+use crate::state::{App, Mode, Page, SaveState, Screen, Sel, Tool};
 use crate::ui::floor_view::FloorView;
 use crate::ui::inspector::Inspector;
 use crate::ui::panel_view::PanelsPage;
@@ -26,12 +26,17 @@ pub fn Root() -> Element {
     let view_only = io::query_param("mode").as_deref() == Some("view");
     let src = io::query_param("src");
     let theme = io::query_param("theme");
-    let app = use_context_provider(|| App::new(view_only));
+    let ha = src.is_none() && crate::ha::detect();
+    let app = use_context_provider(|| App::new(view_only, ha));
 
-    // Initial load: editor draft, else `?src=` URL, else the start screen.
+    // Initial load: Home Assistant, else editor draft, else `?src=` URL, else the start screen.
     use_hook(move || {
-        let draft = if view_only { None } else { io::load_draft() };
-        if let Some(p) = draft {
+        let draft = if view_only || ha { None } else { io::load_draft() };
+        if ha {
+            let mut screen = app.screen;
+            screen.set(Screen::Loading);
+            spawn(async move { load_from_ha(app).await });
+        } else if let Some(p) = draft {
             app.load(p);
         } else if let Some(url) = src.clone() {
             let mut screen = app.screen;
@@ -48,11 +53,36 @@ pub fn Root() -> Element {
         }
     });
 
-    // Autosave the editor draft.
+    // Autosave the editor draft (in HA mode only as a crash backup).
     use_effect(move || {
         let p = app.project.read();
         if !app.view_only && *app.screen.read() == Screen::Main {
             io::save_draft(&p);
+        }
+    });
+
+    // Autosave to Home Assistant shortly after the last change.
+    let mut generation = use_signal(|| 0u64);
+    use_effect(move || {
+        let _ = app.project.read();
+        let on = app.ha && !app.view_only && (app.autosave)();
+        if !on || *app.screen.read() != Screen::Main || *app.save_state.peek() == SaveState::Conflict {
+            return;
+        }
+        let g = *generation.peek() + 1;
+        generation.set(g);
+        spawn(async move {
+            gloo_timers::future::TimeoutFuture::new(1500).await;
+            if *generation.peek() == g && app.dirty() {
+                save_to_ha(app, false).await;
+            }
+        });
+    });
+
+    // Follow saves made elsewhere (other tabs, devices, hand edits).
+    use_hook(move || {
+        if ha {
+            spawn(async move { follow_ha(app).await });
         }
     });
 
@@ -105,6 +135,11 @@ fn on_key(mut app: App, e: KeyboardEvent) {
     let m = e.modifiers();
     let cmd = m.ctrl() || m.meta();
     let editing = app.editing();
+    if cmd && app.ha && !app.view_only && e.key() == Key::Character("s".into()) {
+        e.prevent_default();
+        spawn(async move { save_to_ha(app, false).await });
+        return;
+    }
     match e.key() {
         Key::Escape => {
             if !app.draft.read().is_empty() {
@@ -297,6 +332,9 @@ fn TopBar() -> Element {
                 }
             }
             div { class: "spacer" }
+            if app.ha && !app.view_only {
+                SaveStatus {}
+            }
             if editing {
                 FileMenu {}
             }
@@ -497,6 +535,8 @@ fn ToolHint() -> Element {
 
 #[derive(Clone, Copy, PartialEq)]
 enum FileAction {
+    Save,
+    Autosave,
     Export,
     Open,
     Reload,
@@ -507,14 +547,23 @@ enum FileAction {
 fn FileMenu() -> Element {
     let app = use_context::<App>();
     let src = io::query_param("src");
-    let mut actions = vec![
-        (FileAction::Export, "Export JSON…"),
-        (FileAction::Open, "Open JSON…"),
-    ];
-    if src.is_some() {
-        actions.push((FileAction::Reload, "Reload from URL"));
+    let mut actions = vec![];
+    if app.ha {
+        actions.push((FileAction::Save, "Save to Home Assistant  ⌘S".to_string()));
+        let mark = if (app.autosave)() { "✓" } else { "  " };
+        actions.push((FileAction::Autosave, format!("{mark} Autosave")));
     }
-    actions.push((FileAction::Close, "Close project"));
+    actions.push((FileAction::Export, "Export JSON…".into()));
+    actions.push((
+        FileAction::Open,
+        if app.ha { "Import JSON…" } else { "Open JSON…" }.into(),
+    ));
+    if src.is_some() {
+        actions.push((FileAction::Reload, "Reload from URL".into()));
+    }
+    if !app.ha {
+        actions.push((FileAction::Close, "Close project".into()));
+    }
     let on_select = move |a: FileAction| file_action(app, a, src.clone());
     rsx! {
         DropdownMenu { class: "menu",
@@ -530,6 +579,15 @@ fn FileMenu() -> Element {
 
 fn file_action(mut app: App, action: FileAction, src: Option<String>) {
     match action {
+        FileAction::Save => {
+            spawn(async move { save_to_ha(app, false).await });
+        }
+        FileAction::Autosave => {
+            let on = !app.autosave.peek().to_owned();
+            app.autosave.set(on);
+            io::set_autosave(on);
+            app.notify(if on { "Autosave on" } else { "Autosave off" });
+        }
         FileAction::Export => {
             let p = app.project.read().clone();
             if let Err(e) = io::download(&io::file_name_for(&p), &io::project_to_json(&p)) {
@@ -556,6 +614,143 @@ fn file_action(mut app: App, action: FileAction, src: Option<String>) {
                 app.screen.set(Screen::Start);
             }
         }
+    }
+}
+
+async fn load_from_ha(mut app: App) {
+    match crate::ha::load(None).await {
+        Ok(crate::ha::Fetched::Project(p, etag)) => {
+            app.load(p.clone());
+            app.saved.set(Some(p));
+            app.remote_etag.set(Some(etag));
+            app.save_state.set(SaveState::Idle);
+        }
+        Ok(_) => {
+            // Nothing saved yet: start screen; the first save creates the file.
+            app.saved.set(None);
+            app.remote_etag.set(None);
+            app.screen.set(Screen::Start);
+        }
+        Err(e) => {
+            app.screen.set(Screen::Start);
+            app.error(e);
+        }
+    }
+}
+
+/// Saves the current project to HA. `force` overwrites a version saved elsewhere.
+async fn save_to_ha(mut app: App, force: bool) {
+    if *app.save_state.peek() == SaveState::Saving {
+        return;
+    }
+    loop {
+        let snapshot = app.project.peek().clone();
+        let etag = if force { None } else { app.remote_etag.peek().clone() };
+        app.save_state.set(SaveState::Saving);
+        match crate::ha::save(&snapshot, etag.as_deref()).await {
+            Ok(tag) => {
+                app.remote_etag.set(Some(tag));
+                app.saved.set(Some(snapshot));
+                app.save_state.set(SaveState::Idle);
+            }
+            Err(crate::ha::SaveError::Conflict) => {
+                app.save_state.set(SaveState::Conflict);
+                return;
+            }
+            Err(crate::ha::SaveError::Other(e)) => {
+                app.save_state.set(SaveState::Failed(e.clone()));
+                app.error(e);
+                return;
+            }
+        }
+        // Edits made while saving: save again (autosave would have skipped them).
+        if !(*app.autosave.peek() && app.dirty()) {
+            return;
+        }
+    }
+}
+
+/// Picks up saves made elsewhere (checks every 30 s while visible). The editor only does so
+/// while it has no unsaved changes; otherwise the next save reports the conflict.
+async fn follow_ha(mut app: App) {
+    loop {
+        gloo_timers::future::TimeoutFuture::new(30_000).await;
+        let busy = !app.view_only
+            && (*app.screen.peek() != Screen::Main
+                || app.dirty()
+                || *app.save_state.peek() != SaveState::Idle);
+        if busy {
+            continue;
+        }
+        let visible = web_sys::window()
+            .and_then(|w| w.document())
+            .is_none_or(|d| d.visibility_state() == web_sys::VisibilityState::Visible);
+        if !visible {
+            continue;
+        }
+        let etag = app.remote_etag.peek().clone();
+        if let Ok(crate::ha::Fetched::Project(p, tag)) = crate::ha::load(etag.as_deref()).await {
+            // Edited while the request was in flight: keep the local changes.
+            if !app.view_only && app.dirty() {
+                continue;
+            }
+            if *app.screen.peek() == Screen::Main {
+                app.replace_remote(p.clone());
+            } else {
+                app.load(p.clone());
+            }
+            app.saved.set(Some(p));
+            app.remote_etag.set(Some(tag));
+        }
+    }
+}
+
+/// "Saved" / "Unsaved" / "Saving…" next to the File menu; resolves save conflicts.
+#[component]
+fn SaveStatus() -> Element {
+    let app = use_context::<App>();
+    if *app.screen.read() != Screen::Main {
+        return rsx! {};
+    }
+    let state = app.save_state.read().clone();
+    let dirty = app.dirty();
+    let save = move |_| {
+        spawn(async move { save_to_ha(app, false).await });
+    };
+    match state {
+        SaveState::Conflict => rsx! {
+            span { class: "save-status conflict",
+                span { "Changed elsewhere" }
+                button {
+                    title: "Discard your changes and load the version saved in Home Assistant",
+                    onclick: move |_| {
+                        if crate::ui::inspector::confirm("Discard your unsaved changes and load the version saved in Home Assistant?") {
+                            spawn(async move { load_from_ha(app).await });
+                        }
+                    },
+                    "Reload"
+                }
+                button {
+                    title: "Replace the version in Home Assistant with yours",
+                    onclick: move |_| {
+                        let mut app = app;
+                        app.save_state.set(SaveState::Idle);
+                        spawn(async move { save_to_ha(app, true).await });
+                    },
+                    "Overwrite"
+                }
+            }
+        },
+        SaveState::Saving => rsx! { span { class: "save-status", "Saving…" } },
+        SaveState::Failed(e) => rsx! {
+            button { class: "save-status unsaved", title: "{e}", onclick: save, "Save failed · retry" }
+        },
+        SaveState::Idle if dirty => rsx! {
+            button { class: "save-status unsaved", title: "Save to Home Assistant (⌘S)", onclick: save, "Unsaved" }
+        },
+        SaveState::Idle => rsx! {
+            span { class: "save-status", title: "Saved to Home Assistant", "Saved" }
+        },
     }
 }
 
@@ -610,6 +805,14 @@ fn StartScreen() -> Element {
     let mut name = use_signal(|| "My house".to_string());
     let mut units = use_signal(|| Units::Inches);
     let mut floors = use_signal(|| 1usize);
+    if app.view_only {
+        let msg = if app.ha {
+            "No plan saved yet. Open Electrical in the Home Assistant sidebar to create one."
+        } else {
+            "No plan to show. Pass its URL as ?src=…"
+        };
+        return rsx! { div { class: "empty", "{msg}" } };
+    }
     rsx! {
         div { class: "start",
             div { class: "start-box",

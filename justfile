@@ -20,9 +20,17 @@ bundle:
     dx bundle --web --release --base-path {{base_path}} --out-dir dist
     @echo "Bundle ready in dist/public"
 
-# Copy the bundle into Home Assistant: HA_CONFIG=/path/to/ha/config just deploy
-deploy: bundle
+# Build the app into the Home Assistant integration (served at /electrical_map).
+ha-bundle:
+    rm -rf target/dx/electrical-map/release/web/public custom_components/electrical_map/www
+    dx bundle --web --release --base-path electrical_map --out-dir target/ha-dist
+    mv target/ha-dist/public custom_components/electrical_map/www
+    rm -rf target/ha-dist
+    @echo "Integration ready in custom_components/electrical_map"
+
+# Install the integration into Home Assistant: HA_CONFIG=/path/to/ha/config just deploy
+deploy: ha-bundle
     @test -n "{{ha_config}}" || (echo "Set HA_CONFIG to your Home Assistant config directory" && exit 1)
-    mkdir -p "{{ha_config}}/www/electrical"
-    rsync -a --exclude 'house.json' dist/public/ "{{ha_config}}/www/electrical/"
-    @echo "Deployed. Put your project at {{ha_config}}/www/electrical/house.json"
+    mkdir -p "{{ha_config}}/custom_components"
+    rsync -a --delete --exclude '__pycache__' custom_components/electrical_map/ "{{ha_config}}/custom_components/electrical_map/"
+    @echo "Installed. Restart Home Assistant, then add Electrical map under Settings > Devices & services."

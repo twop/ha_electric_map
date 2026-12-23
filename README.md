@@ -1,3 +1,10 @@
+
+> WARNING: this is 100% vibecoded slop for my personal needs:
+namely electriticians who built the house were drunk (probably),
+and wiring makes exactly zero sense, so it is a tool to help with that:
+build out your house plan, mark all outlets and switches, then connect them to the panel schema
+
+
 # Electrical map
 
 Document your home's wiring: floor plans drawn to scale, breaker panels, and which breaker feeds
@@ -9,7 +16,8 @@ see everything on that circuit.
 - Any number of floors, panels and breakers. North American two-column panels and DIN-rail rows are
   both supported, as are 1-, 2- and 3-pole breakers.
 - One plain JSON file per house, with a JSON Schema, so it's easy to edit by hand and diff in git
-- Static web app (Rust + [Dioxus](https://dioxuslabs.com) → WASM). No server, no add-on.
+- Rust + [Dioxus](https://dioxuslabs.com) → WASM. A small Home Assistant integration (HACS) hosts it
+  and saves your plan; it also works as a plain static site.
 
 ## Quick start
 
@@ -32,36 +40,68 @@ see everything on that circuit.
 7. Link lights to switches. Select a switch, press **Link lights on plan…**, and click lights, bulbs
    or outlets. Secondary (3/4-way) switches can copy the lights of their partner. Selecting a switch
    or a light draws its links.
-8. **File → Export JSON…** saves the project file. The editor also autosaves a draft in the browser.
+8. Inside Home Assistant the plan saves automatically (see below). Elsewhere, **File → Export JSON…**
+   saves the project file; the editor also keeps a draft in the browser.
 
 ## Home Assistant
 
-1. Get a build: download the zip from the [Releases](../../releases) page, or run `just bundle`
-   (output goes to `dist/public`).
-2. Copy its contents to `<config>/www/electrical/`, and put your exported project next to them as
-   `house.json`. With a local build you can run `HA_CONFIG=/path/to/config just deploy` instead.
-3. Add a **Webpage** card to a dashboard:
+The **Electrical map** integration serves the app inside Home Assistant and saves your plan there.
+It adds an **Electrical** sidebar entry with the editor. The editor autosaves a second or two after
+each change, and **⌘S / Ctrl+S** saves right away. Any signed-in user can view and edit. It needs
+Home Assistant 2024.7 or newer.
 
-   ```yaml
-   type: iframe
-   url: /local/electrical/index.html?mode=view&src=/local/electrical/house.json
-   aspect_ratio: 100%
-   ```
+### Install
+
+With [HACS](https://hacs.xyz): **HACS → ⋮ → Custom repositories**, add this repository's URL as
+type **Integration**, then download **Electrical map**. Restart Home Assistant.
+
+By hand: download `electrical_map.zip` from the [Releases](../../releases) page and unpack it into
+`<config>/custom_components/electrical_map/`. Or from a checkout, run
+`HA_CONFIG=/path/to/config just deploy`, which builds the app and copies the integration. Restart
+Home Assistant.
+
+Then go to **Settings → Devices & services → Add integration → Electrical map**.
+
+### Use
+
+- Open **Electrical** in the sidebar. Create a project, open the demo, or **Open JSON file…** to
+  import one you already have. It is saved to Home Assistant from then on.
+- The status next to the **File** menu reads *Unsaved*, *Saving…* or *Saved*. You can turn autosave
+  off in the **File** menu.
+- The project is a plain file, `<config>/electrical_map/house.json`, in the same format as an
+  export. The previous version is kept as `house.json.bak`. You can edit it by hand or keep it in
+  git; open editors pick up the change within 30 seconds.
+- If the plan was saved somewhere else while you had unsaved changes, the editor shows
+  **Changed elsewhere** with **Reload** (take theirs) and **Overwrite** (keep yours).
+- Every save fires an `electrical_map_saved` event.
+
+### Dashboard card
+
+Add a **Webpage** card for the read-only viewer. It shows the latest saved plan and updates within
+30 seconds of a save:
+
+```yaml
+type: iframe
+url: /electrical_map/index.html?mode=view
+aspect_ratio: 100%
+```
 
 Viewer URL parameters:
 
 | Parameter | Meaning |
 |---|---|
-| `mode=view` | Read-only viewer (no editing UI, no local draft) |
-| `src=<url>` | Project JSON to load |
+| `mode=view` | Read-only viewer (no editing UI) |
+| `src=<url>` | Load this project JSON instead of the one saved in Home Assistant |
 | `theme=dark` / `theme=light` | Force a color scheme (default: follows the OS) |
 
-Home Assistant caches `/local/` files. After updating `house.json`, add `&v=2` (and so on) to the
-card URL. The bundle is built for the `/local/electrical/` path. To serve it elsewhere, build with
-`BASE_PATH=my/path just bundle`.
+### Without the integration
 
-To edit the live file, open `/local/electrical/index.html?src=/local/electrical/house.json` without
-`mode=view`, change things, export, and copy the file back into `www/electrical/`.
+The app is also a plain static site. `just bundle` builds it into `dist/public` for
+`/local/electrical/` (another path: `BASE_PATH=my/path just bundle`). Copy it into
+`<config>/www/electrical/` with your exported project as `house.json`, and point the card at
+`/local/electrical/index.html?mode=view&src=/local/electrical/house.json`. Saving is then manual:
+**File → Export JSON…** and copy the file back. Home Assistant caches `/local/` files, so add `&v=2`
+(and so on) to the card URL after an update.
 
 ## File format
 
@@ -133,7 +173,9 @@ Requires Rust (stable, with `wasm32-unknown-unknown`) and the [Dioxus CLI](https
 dx serve --web             # http://127.0.0.1:8080
 cargo test                 # unit tests
 UPDATE_SCHEMA=1 cargo test # after changing src/model.rs
-just bundle                # release build for Home Assistant
+just ha-bundle             # build the app into custom_components/electrical_map/www
+just deploy                # ...and copy the integration to $HA_CONFIG
+just bundle                # static release build (no integration)
 ```
 
 See [AGENTS.md](AGENTS.md) for architecture and conventions.

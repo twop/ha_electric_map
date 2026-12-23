@@ -110,6 +110,16 @@ pub struct Toast {
     pub id: u64,
 }
 
+/// Saving to Home Assistant (see `crate::ha`).
+#[derive(Clone, PartialEq, Debug)]
+pub enum SaveState {
+    Idle,
+    Saving,
+    Failed(String),
+    /// The file changed elsewhere since it was loaded; waits for Reload or Overwrite.
+    Conflict,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub struct App {
     pub project: Signal<Project>,
@@ -136,6 +146,14 @@ pub struct App {
     pub focus_text: Signal<bool>,
     /// In-app clipboard (⌘C / ⌘V).
     pub clipboard: Signal<Option<ClipState>>,
+    /// Running inside Home Assistant with the integration: saves go to HA.
+    pub ha: bool,
+    /// ETag of the version in HA that `saved` corresponds to.
+    pub remote_etag: Signal<Option<String>>,
+    /// The project as last saved to (or loaded from) HA.
+    pub saved: Signal<Option<Project>>,
+    pub save_state: Signal<SaveState>,
+    pub autosave: Signal<bool>,
 }
 
 /// A copied item or drawing shape.
@@ -154,7 +172,7 @@ pub struct ClipState {
 }
 
 impl App {
-    pub fn new(view_only: bool) -> Self {
+    pub fn new(view_only: bool, ha: bool) -> Self {
         App {
             project: Signal::new(Project::new("New house", Default::default())),
             screen: Signal::new(Screen::Start),
@@ -179,6 +197,11 @@ impl App {
             toast: Signal::new(None),
             focus_text: Signal::new(false),
             clipboard: Signal::new(None),
+            ha,
+            remote_etag: Signal::new(None),
+            saved: Signal::new(None),
+            save_state: Signal::new(SaveState::Idle),
+            autosave: Signal::new(crate::io::autosave_enabled()),
         }
     }
 
@@ -207,6 +230,20 @@ impl App {
                 problems.len()
             ));
         }
+    }
+
+    /// Unsaved changes compared to the version in Home Assistant.
+    pub fn dirty(&self) -> bool {
+        self.saved.read().as_ref() != Some(&*self.project.read())
+    }
+
+    /// Takes a newer version saved elsewhere, keeping the current floor and selection if possible.
+    pub fn replace_remote(mut self, p: Project) {
+        self.project.set(p);
+        self.undo.write().clear();
+        self.redo.write().clear();
+        self.draft.write().clear();
+        self.fix_selection();
     }
 
     /// Records the current project for undo. Call once before a series of `mutate`s.

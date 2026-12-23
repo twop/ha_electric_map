@@ -3,6 +3,7 @@
 use crate::model::Project;
 
 const DRAFT_KEY: &str = "electrical-map:draft";
+const AUTOSAVE_KEY: &str = "electrical-map:autosave";
 
 pub fn project_to_json(p: &Project) -> String {
     crate::json_format::to_pretty(&serde_json::to_value(p).expect("project serializes"))
@@ -50,6 +51,19 @@ pub fn save_draft(p: &Project) {
 pub fn clear_draft() {
     if let Some(s) = storage() {
         let _ = s.remove_item(DRAFT_KEY);
+    }
+}
+
+/// Autosave to Home Assistant (on unless turned off).
+pub fn autosave_enabled() -> bool {
+    storage()
+        .and_then(|s| s.get_item(AUTOSAVE_KEY).ok().flatten())
+        .is_none_or(|v| v != "off")
+}
+
+pub fn set_autosave(on: bool) {
+    if let Some(s) = storage() {
+        let _ = s.set_item(AUTOSAVE_KEY, if on { "on" } else { "off" });
     }
 }
 

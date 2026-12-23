@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Electrical map",
+        "description": "Adds an Electrical entry to the sidebar for editing your house's wiring map. The project is saved to electrical_map/house.json in your configuration folder."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Electrical map is already set up."
+    }
+  }
+}

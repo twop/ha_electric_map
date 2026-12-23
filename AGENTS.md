@@ -9,8 +9,16 @@ breaker panels and breakers, place outlets, switches, lights and appliances, and
 the breaker that feeds it. It has two modes:
 
 - **Editor** (default): builds the project. Autosaves a draft to localStorage. Import/export JSON.
-- **Viewer** (`?mode=view&src=<url>`): read-only, touch-friendly. Embedded in Home Assistant through
-  an iframe (Webpage card). Tap an item to see its breaker; tap a breaker to see its whole circuit.
+- **Viewer** (`?mode=view`): read-only, touch-friendly. Embedded in Home Assistant through an iframe
+  (Webpage card). Tap an item to see its breaker; tap a breaker to see its whole circuit.
+
+In Home Assistant, the `electrical_map` integration (`custom_components/electrical_map`, Python,
+installable through HACS) serves the bundle at `/electrical_map/`, adds a sidebar panel (an iframe),
+and stores the project at `<config>/electrical_map/house.json` behind `GET/PUT
+/api/electrical_map/project` (HA auth, ETag / `If-Match` conflict detection). The app detects that it
+runs in an HA iframe (`ha::detect`, the parent has `hassConnection`), borrows the parent's access
+token, autosaves there, and polls for saves made elsewhere. Without HA, `?src=<url>` loads a static
+file.
 
 The app is generic: nothing in the code is specific to one house. A whole project is **one JSON
 file** (`examples/demo-house.json` is a fictional sample), described by `schema/project.schema.json`.
@@ -25,8 +33,9 @@ cargo test                          # unit tests (model, units, JSON format, val
 UPDATE_SCHEMA=1 cargo test          # regenerate schema/project.schema.json after changing model.rs
 cargo clippy --target wasm32-unknown-unknown
 FILE=x.json cargo test format_file -- --ignored --nocapture   # validate + re-save a hand-edited file in canonical format
-just bundle                         # release build into dist/ for Home Assistant (/local/electrical)
-just deploy                         # copy dist/ into $HA_CONFIG/www/electrical
+just ha-bundle                      # release build into custom_components/electrical_map/www
+just deploy                         # ha-bundle + copy the integration into $HA_CONFIG/custom_components
+just bundle                         # static release build into dist/ (/local/electrical)
 ```
 
 Toolchain: `rust-toolchain.toml` pins stable plus `wasm32-unknown-unknown`. If the Homebrew `cargo`
@@ -43,6 +52,7 @@ src/validate.rs       reference/slot checks for hand-edited files (warnings, nev
 src/geometry.rs       hit testing, bounding boxes, arc paths (pure, tested)
 src/snap.rs           snapping (points, H/V alignment, onto lines, grid) + guides (pure, tested)
 src/io.rs             fetch URL, localStorage draft, file download, query params
+src/ha.rs             Home Assistant integration API: detect, borrow token, load/save with ETags
 src/schema.rs         schema generation + the schema/demo up-to-date tests
 src/state.rs          `App` context: signals for project, selection, tool, view, undo/redo
 src/ui/app.rs         root, top bar, toolbar, start screen, keyboard shortcuts
@@ -54,6 +64,8 @@ src/ui/symbols.rs     outline symbols for item kinds and panels
 src/components/       Dioxus components (dropdown_menu, toggle_group, tooltip) from the official
                       registry via `dx components add <name>`; restyled to our tokens
 assets/style.css      all app styling (colors are CSS variables)
+custom_components/electrical_map/   HA integration (static path, sidebar panel, project API);
+                      www/ inside it is build output (git-ignored), hacs.json at the repo root
 ```
 
 ## Conventions

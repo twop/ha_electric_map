@@ -1,5 +1,6 @@
 mod components;
 mod geometry;
+mod ha;
 mod io;
 mod json_format;
 mod model;

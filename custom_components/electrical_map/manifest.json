@@ -1,0 +1,14 @@
+{
+  "domain": "electrical_map",
+  "name": "Electrical map",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://github.com/OWNER/electrical-map",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/OWNER/electrical-map/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

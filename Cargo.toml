@@ -13,6 +13,7 @@ schemars = { version = "1", features = ["preserve_order"] }
 web-sys = { version = "0.3", features = [
     "Window", "Document", "Element", "DomRect", "Storage", "Location", "UrlSearchParams",
     "Blob", "BlobPropertyBag", "Url", "HtmlElement", "HtmlInputElement", "HtmlAnchorElement", "Node", "HtmlBodyElement", "console", "RequestCache",
+    "VisibilityState",
 ] }
 wasm-bindgen = "0.2"
 js-sys = "0.3"
