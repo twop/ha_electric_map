@@ -1,0 +1,190 @@
+{
+  "$schema": "../schema/project.schema.json",
+  "version": 1,
+  "name": "Demo house",
+  "units": "in",
+  "floors": [
+    {
+      "id": "basement",
+      "name": "Basement",
+      "shapes": [
+        { "type": "polyline", "points": [[0, 0], [480, 0], [480, 360], [0, 360]], "closed": true, "style": "wall" },
+        { "type": "line", "from": [160, 0], "to": [160, 200], "style": "wall" },
+        { "type": "line", "from": [0, 200], "to": [100, 200], "style": "wall" },
+        { "type": "line", "from": [130, 200], "to": [160, 200], "style": "wall" },
+        { "type": "door", "hinge": [100, 200], "latch": [130, 200], "swing": "left" },
+        { "type": "rect", "at": [400, 20], "size": [40, 120] },
+        { "type": "text", "at": [420, 155], "text": "Stairs", "size": 7 },
+        { "type": "text", "at": [80, 110], "text": "Utility", "size": 10 },
+        { "type": "text", "at": [320, 220], "text": "Rec room", "size": 12 }
+      ]
+    },
+    {
+      "id": "main",
+      "name": "Main floor",
+      "shapes": [
+        { "type": "polyline", "points": [[300, 360], [0, 360], [0, 0], [480, 0], [480, 360], [336, 360]], "style": "wall" },
+        { "type": "door", "hinge": [336, 360], "latch": [300, 360], "swing": "right" },
+        { "type": "line", "from": [240, 0], "to": [240, 140], "style": "wall" },
+        { "type": "line", "from": [240, 200], "to": [240, 360], "style": "wall" },
+        { "type": "rect", "at": [0, 0], "size": [240, 25] },
+        { "type": "rect", "at": [80, 120], "size": [80, 40] },
+        { "type": "rect", "at": [400, 20], "size": [40, 120], "style": "dashed" },
+        { "type": "text", "at": [120, 240], "text": "Kitchen", "size": 12 },
+        { "type": "text", "at": [360, 240], "text": "Living", "size": 12 }
+      ]
+    },
+    {
+      "id": "upper",
+      "name": "Upper floor",
+      "shapes": [
+        { "type": "polyline", "points": [[0, 0], [480, 0], [480, 360], [0, 360]], "closed": true, "style": "wall" },
+        { "type": "line", "from": [200, 0], "to": [200, 300], "style": "wall" },
+        { "type": "line", "from": [200, 220], "to": [300, 220], "style": "wall" },
+        { "type": "line", "from": [330, 220], "to": [480, 220], "style": "wall" },
+        { "type": "line", "from": [340, 220], "to": [340, 360], "style": "wall" },
+        { "type": "door", "hinge": [300, 220], "latch": [330, 220], "swing": "left" },
+        { "type": "rect", "at": [400, 20], "size": [40, 120], "style": "dashed" },
+        { "type": "text", "at": [100, 180], "text": "Bedroom 1", "size": 12 },
+        { "type": "text", "at": [300, 120], "text": "Bedroom 2", "size": 12 },
+        { "type": "text", "at": [410, 290], "text": "Bath", "size": 10 }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "A",
+      "name": "Main panel",
+      "slots": 32,
+      "floor": "basement",
+      "at": [10, 120],
+      "notes": "200 A service",
+      "breakers": [
+        { "id": "A1", "slots": [1], "label": "Kitchen counter", "amps": 20, "fields": { "type": "GFCI" } },
+        { "id": "A2", "slots": [2, 4], "label": "Wall oven", "amps": 40 },
+        { "id": "A3", "slots": [3, 5], "label": "Induction cooktop", "amps": 50 },
+        { "id": "A6", "slots": [6], "label": "Refrigerator", "amps": 20 },
+        { "id": "A7", "slots": [7], "label": "Dishwasher", "amps": 15 },
+        { "id": "A8", "slots": [8], "label": "Living room plugs", "amps": 15 },
+        { "id": "A9", "slots": [9], "label": "Main floor lights", "amps": 15 },
+        { "id": "A10", "slots": [10, 12], "label": "Feed to panel B", "amps": 100 },
+        { "id": "A11", "slots": [11, 13], "label": "Dryer", "amps": 30 },
+        { "id": "A14", "slots": [14], "label": "Washer", "amps": 20 }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Sub panel",
+      "slots": 32,
+      "floor": "basement",
+      "at": [10, 160],
+      "breakers": [
+        { "id": "B1", "slots": [1], "label": "Bedroom 1", "amps": 15, "fields": { "type": "AFCI" } },
+        { "id": "B2", "slots": [2], "label": "Bedroom 2", "amps": 15, "fields": { "type": "AFCI" } },
+        { "id": "B3", "slots": [3], "label": "Upper lights", "amps": 15 },
+        { "id": "B4", "slots": [4], "label": "Bathroom", "amps": 20, "fields": { "type": "GFCI" } },
+        { "id": "B5", "slots": [5], "label": "Furnace", "amps": 15 },
+        { "id": "B6", "slots": [6], "label": "Basement plugs + lights", "amps": 15 }
+      ]
+    }
+  ],
+  "items": [
+    { "id": "furnace", "kind": "appliance", "floor": "basement", "at": [60, 50], "label": "Furnace", "breaker": "B5", "size": [30, 30] },
+    { "id": "washer", "kind": "appliance", "floor": "basement", "at": [200, 20], "label": "Washer", "breaker": "A14", "size": [27, 28] },
+    { "id": "dryer", "kind": "appliance", "floor": "basement", "at": [235, 20], "label": "Dryer", "breaker": "A11", "size": [27, 28] },
+    { "id": "outlet-1", "kind": "outlet", "floor": "basement", "at": [300, 358], "breaker": "B6" },
+    { "id": "outlet-2", "kind": "outlet", "floor": "basement", "at": [478, 250], "breaker": "B6" },
+    { "id": "light-1", "kind": "light", "floor": "basement", "at": [320, 180], "label": "Rec room", "breaker": "B6" },
+    {
+      "id": "switch-1",
+      "kind": "switch",
+      "floor": "basement",
+      "at": [380, 6],
+      "label": "Rec room light",
+      "breaker": "B6",
+      "controls": ["light-1"]
+    },
+    { "id": "oven", "kind": "appliance", "floor": "main", "at": [30, 13], "label": "Oven", "breaker": "A2", "size": [30, 24] },
+    {
+      "id": "cooktop",
+      "kind": "appliance",
+      "floor": "main",
+      "at": [120, 140],
+      "label": "Cooktop",
+      "breaker": "A3",
+      "size": [30, 21],
+      "notes": "Induction, 7.4 kW"
+    },
+    { "id": "fridge", "kind": "appliance", "floor": "main", "at": [215, 16], "label": "Fridge", "breaker": "A6", "size": [36, 30] },
+    { "id": "dishwasher", "kind": "appliance", "floor": "main", "at": [160, 13], "label": "DW", "breaker": "A7", "size": [24, 24] },
+    {
+      "id": "outlet-3",
+      "kind": "outlet",
+      "floor": "main",
+      "at": [70, 2],
+      "label": "Counter left",
+      "breaker": "A1",
+      "fields": { "height": "42\"" }
+    },
+    { "id": "outlet-4", "kind": "outlet", "floor": "main", "at": [110, 2], "label": "Counter right", "breaker": "A1" },
+    { "id": "outlet-5", "kind": "outlet", "floor": "main", "at": [300, 2], "breaker": "A8" },
+    { "id": "outlet-6", "kind": "outlet", "floor": "main", "at": [478, 200], "breaker": "A8" },
+    { "id": "outlet-7", "kind": "outlet", "floor": "main", "at": [250, 358], "breaker": "A8" },
+    { "id": "light-2", "kind": "light", "floor": "main", "at": [120, 80], "label": "Kitchen", "breaker": "A9" },
+    { "id": "light-3", "kind": "light", "floor": "main", "at": [360, 180], "label": "Living", "breaker": "A9" },
+    {
+      "id": "switch-2",
+      "kind": "switch",
+      "floor": "main",
+      "at": [234, 190],
+      "label": "Kitchen light",
+      "breaker": "A9",
+      "controls": ["light-2"]
+    },
+    {
+      "id": "switch-3",
+      "kind": "switch",
+      "floor": "main",
+      "at": [380, 354],
+      "label": "Living light",
+      "breaker": "A9",
+      "controls": ["light-3", "bulb-1", "bulb-2"]
+    },
+    {
+      "id": "switch-5",
+      "kind": "secondary-switch",
+      "floor": "main",
+      "at": [246, 250],
+      "label": "Living light (hall)",
+      "controls": ["light-3", "bulb-1", "bulb-2"]
+    },
+    { "id": "bulb-1", "kind": "bulb", "floor": "main", "at": [300, 160], "label": "Sconce", "notes": "Warm 2700K, E12 base" },
+    { "id": "bulb-2", "kind": "bulb", "floor": "main", "at": [420, 160], "label": "Sconce", "notes": "Warm 2700K, E12 base" },
+    { "id": "outlet-8", "kind": "outlet", "floor": "upper", "at": [2, 120], "breaker": "B1" },
+    { "id": "outlet-9", "kind": "outlet", "floor": "upper", "at": [100, 358], "breaker": "B1" },
+    { "id": "outlet-10", "kind": "outlet", "floor": "upper", "at": [300, 2], "breaker": "B2" },
+    { "id": "outlet-11", "kind": "outlet", "floor": "upper", "at": [478, 100], "breaker": "B2" },
+    {
+      "id": "outlet-12",
+      "kind": "outlet",
+      "floor": "upper",
+      "at": [420, 358],
+      "label": "Vanity",
+      "breaker": "B4",
+      "fields": { "type": "GFCI" }
+    },
+    { "id": "light-4", "kind": "light", "floor": "upper", "at": [100, 120], "label": "Bedroom 1", "breaker": "B3" },
+    { "id": "light-5", "kind": "light", "floor": "upper", "at": [300, 80], "label": "Bedroom 2", "breaker": "B3" },
+    {
+      "id": "switch-4",
+      "kind": "switch",
+      "floor": "upper",
+      "at": [194, 260],
+      "label": "Bedroom 1 light",
+      "breaker": "B3",
+      "controls": ["light-4"]
+    },
+    { "id": "fan-1", "kind": "other", "floor": "upper", "at": [410, 260], "label": "Bath fan", "breaker": "B4" },
+    { "id": "outlet-13", "kind": "outlet", "floor": "upper", "at": [250, 300] }
+  ]
+}

@@ -1,0 +1,64 @@
+/* Dropdown menu, restyled to the app's flat outline look (tokens from assets/style.css). */
+.dx-dropdown-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.dx-dropdown-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dx-dropdown-menu-trigger:hover {
+  background: var(--hover);
+}
+
+.dx-dropdown-menu-trigger:focus-visible {
+  outline: 1px solid var(--fg);
+}
+
+.dx-dropdown-menu-content {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 180px;
+  padding: 2px;
+  border: 1px solid var(--fg);
+  background: var(--bg);
+}
+
+.dx-dropdown-menu-content[data-state="closed"] {
+  pointer-events: none;
+}
+
+.dx-dropdown-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--fg);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.dx-dropdown-menu-item[data-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.dx-dropdown-menu-item:hover:not([data-disabled="true"]),
+.dx-dropdown-menu-item:focus-visible {
+  background: var(--hover);
+}

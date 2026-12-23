@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: cargo-bins/cargo-binstall@main
+      - run: cargo binstall dioxus-cli@0.7 --no-confirm --force
+      - run: dx bundle --web --release --base-path local/electrical --out-dir dist
+      - name: Package
+        run: |
+          cp examples/demo-house.json dist/public/demo-house.json
+          cd dist/public && zip -r ../../electrical-map-${GITHUB_REF_NAME}.zip .
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: electrical-map-*.zip

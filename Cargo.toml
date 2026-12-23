@@ -1,0 +1,40 @@
+[package]
+name = "electrical-map"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Editor + viewer for house electrical circuits (floor plans, breaker panels, outlets and switches), embeddable in Home Assistant"
+
+[dependencies]
+dioxus = { version = "0.7" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+schemars = { version = "1", features = ["preserve_order"] }
+web-sys = { version = "0.3", features = [
+    "Window", "Document", "Element", "DomRect", "Storage", "Location", "UrlSearchParams",
+    "Blob", "BlobPropertyBag", "Url", "HtmlElement", "HtmlInputElement", "HtmlAnchorElement", "Node", "HtmlBodyElement", "console", "RequestCache",
+] }
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+gloo-timers = { version = "0.3", features = ["futures"] }
+gloo-net = { version = "0.6", default-features = false, features = ["http"] }
+dioxus-primitives = { git = "https://github.com/DioxusLabs/components", rev = "refs/heads/v0.7", version = "0.0.1", default-features = false }
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+
+[profile.wasm-dev]
+inherits = "dev"
+opt-level = 1
+
+[profile.server-dev]
+inherits = "dev"
+
+[profile.android-dev]
+inherits = "dev"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

@@ -1,0 +1,6 @@
+/target
+/dist
+/public
+*.local.json
+.DS_Store
+ourfortress.json

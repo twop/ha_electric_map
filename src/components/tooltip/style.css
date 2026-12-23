@@ -1,0 +1,52 @@
+/* Tooltip, restyled to the app's flat outline look. */
+.dx-tooltip {
+  position: relative;
+  display: inline-block;
+}
+
+.dx-tooltip-trigger {
+  display: inline-flex;
+}
+
+.dx-tooltip-content {
+  position: absolute;
+  z-index: 40;
+  /* Inverted chip (no outline) so it never reads as a button or panel. */
+  padding: 2px 7px;
+  border: none;
+  border-radius: 2px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dx-tooltip-content[data-side="top"] {
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dx-tooltip-content[data-side="bottom"] {
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dx-tooltip-content[data-side="left"] {
+  right: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.dx-tooltip-content[data-side="right"] {
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.dx-tooltip-content[data-state="closed"] {
+  display: none;
+}

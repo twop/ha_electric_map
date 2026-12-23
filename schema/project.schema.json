@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project",
+  "description": "A whole house: floors with drawings, breaker panels and electrical items.",
+  "type": "object",
+  "properties": {
+    "$schema": { "description": "Optional path/URL of the JSON schema, for editor autocompletion.", "type": ["string", "null"] },
+    "version": { "description": "File format version.", "type": "integer", "format": "uint32", "minimum": 0 },
+    "name": { "type": "string" },
+    "units": { "description": "Unit of every coordinate and size in the file.", "$ref": "#/$defs/Units", "default": "in" },
+    "floors": {
+      "description": "Floors, in display order (e.g. basement first).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Floor" },
+      "default": []
+    },
+    "panels": { "type": "array", "items": { "$ref": "#/$defs/Panel" }, "default": [] },
+    "items": {
+      "description": "Outlets, switches, lights, appliances…",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Item" },
+      "default": []
+    }
+  },
+  "additionalProperties": false,
+  "required": ["version", "name"],
+  "$defs": {
+    "Units": {
+      "oneOf": [
+        { "description": "Inches (displayed as feet and inches).", "type": "string", "const": "in" },
+        { "description": "Millimeters (displayed as mm / m).", "type": "string", "const": "mm" }
+      ]
+    },
+    "Floor": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Unique id, referenced by items and panels.", "type": "string" },
+        "name": { "type": "string" },
+        "shapes": {
+          "description": "The floor plan drawing, true to size.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Shape" },
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "name"]
+    },
+    "Shape": {
+      "description": "A drawing primitive of the floor plan. Angles are in degrees, clockwise from +X.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "line" },
+            "from": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "to": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "style": { "$ref": "#/$defs/LineStyle" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "from", "to"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "polyline" },
+            "points": {
+              "type": "array",
+              "items": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 }
+            },
+            "closed": { "type": "boolean" },
+            "style": { "$ref": "#/$defs/LineStyle" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "points"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "rect" },
+            "at": {
+              "description": "Top-left corner.",
+              "type": "array",
+              "items": { "type": "number", "format": "double" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "`[width, height]`.",
+              "type": "array",
+              "items": { "type": "number", "format": "double" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "style": { "$ref": "#/$defs/LineStyle" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "at", "size"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "circle" },
+            "center": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "radius": { "type": "number", "format": "double" },
+            "style": { "$ref": "#/$defs/LineStyle" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "center", "radius"]
+        },
+        {
+          "description": "Circular arc, e.g. a door swing.",
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "arc" },
+            "center": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "radius": { "type": "number", "format": "double" },
+            "start": { "description": "Start angle (degrees).", "type": "number", "format": "double" },
+            "end": {
+              "description": "End angle (degrees); the arc is drawn clockwise from `start` to `end`.",
+              "type": "number",
+              "format": "double"
+            },
+            "style": { "$ref": "#/$defs/LineStyle" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "center", "radius", "start", "end"]
+        },
+        {
+          "description": "Swing door in the wall opening from `hinge` to `latch` (width = their distance).\nDrawn as a gap in the wall, the door leaf and its quarter-circle swing.",
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "door" },
+            "hinge": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "latch": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "swing": { "$ref": "#/$defs/DoorSwing", "default": "right" }
+          },
+          "additionalProperties": false,
+          "required": ["type", "hinge", "latch"]
+        },
+        {
+          "description": "Annotation text, anchored at its center.",
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "text" },
+            "at": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+            "text": { "type": "string" },
+            "size": { "description": "Font size in project units.", "type": "number", "format": "double", "default": 6 }
+          },
+          "additionalProperties": false,
+          "required": ["type", "at", "text"]
+        }
+      ]
+    },
+    "LineStyle": {
+      "oneOf": [
+        { "description": "Thick line, for walls.", "type": "string", "const": "wall" },
+        { "description": "Thin line, for fixtures, cabinets, outlines.", "type": "string", "const": "thin" },
+        { "description": "Dashed thin line, for hidden/overhead things.", "type": "string", "const": "dashed" }
+      ]
+    },
+    "DoorSwing": {
+      "description": "Which side of the hinge→latch line a door opens to (as seen from the hinge, Y down).",
+      "type": "string",
+      "enum": ["left", "right"]
+    },
+    "Panel": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Unique id, e.g. \"A\".", "type": "string" },
+        "name": { "type": "string" },
+        "slots": { "description": "Total number of slots (or DIN modules).", "type": "integer", "format": "uint32", "minimum": 0 },
+        "layout": { "$ref": "#/$defs/PanelLayout" },
+        "modules_per_row": { "description": "Only used by the `rows` layout.", "type": "integer", "format": "uint32", "minimum": 0 },
+        "odd_side": { "description": "`two-column` only: which column holds the odd slots (1, 3, 5…).", "$ref": "#/$defs/Side" },
+        "first_slot": { "description": "`two-column` only: whether slot 1 is in the top or the bottom row.", "$ref": "#/$defs/VEnd" },
+        "floor": { "description": "Floor the panel is drawn on (optional).", "type": ["string", "null"] },
+        "at": {
+          "description": "Position on that floor (optional).",
+          "type": ["array", "null"],
+          "items": { "type": "number", "format": "double" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "notes": { "type": "string" },
+        "breakers": { "type": "array", "items": { "$ref": "#/$defs/Breaker" }, "default": [] }
+      },
+      "additionalProperties": false,
+      "required": ["id", "name", "slots"]
+    },
+    "PanelLayout": {
+      "oneOf": [
+        {
+          "description": "North American: odd slots on the left, even on the right; multi-pole breakers stack vertically (n, n+2).",
+          "type": "string",
+          "const": "two-column"
+        },
+        {
+          "description": "DIN rail rows: slots numbered left to right, `modules_per_row` per row; multi-pole breakers are side by side.",
+          "type": "string",
+          "const": "rows"
+        }
+      ]
+    },
+    "Side": { "type": "string", "enum": ["left", "right"] },
+    "VEnd": { "description": "Top or bottom.", "type": "string", "enum": ["top", "bottom"] },
+    "Breaker": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Unique id across all panels, referenced by items (e.g. \"A1\").", "type": "string" },
+        "slots": {
+          "description": "Occupied slot numbers (1-based). One per pole.",
+          "type": "array",
+          "items": { "type": "integer", "format": "uint32", "minimum": 0 }
+        },
+        "label": { "type": "string" },
+        "amps": { "type": ["number", "null"], "format": "double" },
+        "notes": { "type": "string" },
+        "fields": {
+          "description": "Free-form annotations (e.g. \"type\": \"GFCI\").",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "slots"]
+    },
+    "Item": {
+      "type": "object",
+      "properties": {
+        "id": { "description": "Unique id.", "type": "string" },
+        "kind": { "$ref": "#/$defs/ItemKind" },
+        "floor": { "description": "Id of the floor this item is on.", "type": "string" },
+        "at": {
+          "description": "Position (center for appliances).",
+          "type": "array",
+          "items": { "type": "number", "format": "double" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rotation": { "description": "Rotation in degrees, clockwise.", "type": "number", "format": "double" },
+        "label": { "type": "string" },
+        "breaker": { "description": "Id of the breaker feeding this item.", "type": ["string", "null"] },
+        "size": {
+          "description": "`[width, depth]` of an appliance box.",
+          "type": ["array", "null"],
+          "items": { "type": "number", "format": "double" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "notes": { "type": "string" },
+        "fields": {
+          "description": "Free-form annotations (e.g. \"height\": \"42\\\"\").",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "controls": {
+          "description": "Switches only: ids of the items (lights, bulbs, outlets…) this switch controls.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "kind", "floor", "at"]
+    },
+    "ItemKind": {
+      "oneOf": [
+        { "type": "string", "enum": ["outlet", "switch", "light", "junction", "other"] },
+        { "description": "Large appliance drawn as a box of `size`.", "type": "string", "const": "appliance" },
+        { "description": "Decorative light bulb (drawn subdued), usually controlled by switches.", "type": "string", "const": "bulb" },
+        {
+          "description": "3-way / 4-way switch controlling the same lights as another switch.",
+          "type": "string",
+          "const": "secondary-switch"
+        }
+      ]
+    }
+  }
+}

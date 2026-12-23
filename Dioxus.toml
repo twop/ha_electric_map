@@ -1,0 +1,8 @@
+[application]
+name = "electrical-map"
+
+[web.app]
+title = "Electrical map"
+
+# The Home Assistant base path (/local/electrical) is passed at bundle time,
+# see `just bundle`, so `dx serve` keeps working at the server root.
